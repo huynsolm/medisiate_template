@@ -73,7 +73,7 @@ export function App() {
       <header className="topbar">
         <h1>CMS 인라인 편집기</h1>
         <div className="actions">
-          <button onClick={() => dispatch({ type: 'load', page: emptyPage() })}>새 페이지</button>
+          <button onClick={() => { dispatch({ type: 'load', page: emptyPage() }); setMessage('새 페이지를 시작했습니다.'); }}>새 페이지</button>
           <button onClick={() => load(samplePage, '여드름 샘플')}>샘플 불러오기</button>
           <button onClick={() => fileInput.current?.click()}>JSON 불러오기</button>
           <input

@@ -97,4 +97,18 @@ describe.skipIf(!pw)('web editor (built app in Chromium)', () => {
       await sub.close();
     }
   }, 30_000);
+
+  it('starting a new page replaces the previous status message and asks for no favicon file', async () => {
+    const page: Page = await browser.newPage();
+    const missing: string[] = [];
+    page.on('response', (r: { status(): number; url(): string }) => { if (r.status() === 404) missing.push(r.url()); });
+    await page.route(/^(?!http:\/\/127\.0\.0\.1).*/u, (route: { abort(): Promise<void> }) => route.abort());
+    await page.goto(server.url);
+    await page.getByRole('button', { name: '샘플 불러오기' }).click();
+    await expect.poll(() => page.getByRole('status').textContent()).toContain('여드름 샘플');
+    await page.getByRole('button', { name: '새 페이지' }).click();
+    expect(await page.getByRole('status').textContent()).toBe('새 페이지를 시작했습니다.');
+    expect(missing.filter((u) => u.endsWith('/favicon.ico'))).toEqual([]);
+    await page.close();
+  }, 30_000);
 });
