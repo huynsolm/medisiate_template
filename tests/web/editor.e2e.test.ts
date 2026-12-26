@@ -81,4 +81,34 @@ describe.skipIf(!pw)('web editor (built app in Chromium)', () => {
     expect(await page.locator('[id="intro"]').count()).toBe(1);
     await page.close();
   }, 30_000);
+
+  it('works when served from a sub-path (e.g. https://host/cms-editor/), not only from the site root', async () => {
+    // output/ 전체를 띄우면 빌드 결과는 /test-web/ 아래에 있다
+    const sub = await serveStatic(path.join(repo, 'output'));
+    const page: Page = await browser.newPage();
+    try {
+      await page.goto(`${sub.url}test-web/index.html`);
+      await page.getByRole('button', { name: '새 페이지' }).click();
+      await page.getByLabel('추가할 타입').selectOption('type01');
+      await page.getByRole('button', { name: '섹션 추가' }).click();
+      expect(await page.getByLabel('HTML 소스').inputValue()).toContain('class="mig-section type-01"');
+    } finally {
+      await page.close();
+      await sub.close();
+    }
+  }, 30_000);
+
+  it('starting a new page replaces the previous status message and asks for no favicon file', async () => {
+    const page: Page = await browser.newPage();
+    const missing: string[] = [];
+    page.on('response', (r: { status(): number; url(): string }) => { if (r.status() === 404) missing.push(r.url()); });
+    await page.route(/^(?!http:\/\/127\.0\.0\.1).*/u, (route: { abort(): Promise<void> }) => route.abort());
+    await page.goto(server.url);
+    await page.getByRole('button', { name: '샘플 불러오기' }).click();
+    await expect.poll(() => page.getByRole('status').textContent()).toContain('여드름 샘플');
+    await page.getByRole('button', { name: '새 페이지' }).click();
+    expect(await page.getByRole('status').textContent()).toBe('새 페이지를 시작했습니다.');
+    expect(missing.filter((u) => u.endsWith('/favicon.ico'))).toEqual([]);
+    await page.close();
+  }, 30_000);
 });
